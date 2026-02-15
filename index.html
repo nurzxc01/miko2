@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIKO | Эпицентр Вкуса Астана</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Montserrat:wght@300;600;900&display=swap" rel="stylesheet">
+    <script src="https://api-maps.yandex.ru/2.1/?lang=ru_RU" type="text/javascript"></script>
+    
+    <style>
+        :root {
+            --primary: #ff4d00;
+            --bg: #050505;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --radius: 50px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: white; overflow-x: hidden; scroll-behavior: smooth; }
+
+        /* АНИМАЦИЯ ПЕРЕХОДА */
+        #shutter {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--primary); z-index: 10000; pointer-events: none;
+            transform: translateX(-100%);
+            transition: transform 0.6s cubic-bezier(0.8, 0, 0.2, 1);
+        }
+
+        /* НАВИГАЦИЯ */
+        nav {
+            position: fixed; top: 20px; left: 5%; width: 90%; 
+            padding: 12px 30px; display: flex; justify-content: space-between; align-items: center;
+            z-index: 1000; background: rgba(255,255,255,0.05); backdrop-filter: blur(25px);
+            border-radius: 100px; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .brand { font-family: 'Rubik Mono One', sans-serif; font-size: 0.9rem; cursor: pointer; }
+        .brand span { color: var(--primary); }
+        .nav-links span { margin-left: 20px; font-size: 0.7rem; font-weight: 900; cursor: pointer; text-transform: uppercase; transition: 0.3s; }
+        .nav-links span:hover { color: var(--primary); }
+
+        /* КОНТАКТЫ */
+        .contact-pill {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: rgba(255,255,255,0.08); backdrop-filter: blur(20px);
+            padding: 12px 35px; border-radius: 100px; display: flex; gap: 25px;
+            z-index: 2000; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .contact-pill a { color: white; text-decoration: none; font-size: 0.75rem; font-weight: 900; text-transform: uppercase; }
+
+        /* СТРАНИЦЫ */
+        .page { position: absolute; width: 100%; min-height: 100vh; padding: 140px 5% 120px; display: none; }
+        .page.active { display: block; animation: smoothShow 0.8s ease; }
+        @keyframes smoothShow { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ГЛАВНАЯ */
+        .hero { display: flex; flex-direction: column; align-items: center; text-align: center; justify-content: center; min-height: 60vh; }
+        .main-title { font-family: 'Rubik Mono One', sans-serif; font-size: clamp(2.2rem, 7vw, 5rem); line-height: 1.1; margin: 20px 0; }
+        .btn-round { background: white; color: black; border: none; padding: 22px 55px; border-radius: 100px; font-weight: 900; cursor: pointer; transition: 0.4s; text-transform: uppercase; }
+
+        /* МЕНЮ */
+        .category-nav { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 20px; margin-bottom: 20px; scrollbar-width: none; }
+        .cat-link { background: rgba(255,255,255,0.05); padding: 12px 25px; border-radius: 100px; font-size: 0.7rem; font-weight: 900; text-transform: uppercase; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
+        .section-title { font-family: 'Rubik Mono One', sans-serif; font-size: 1.2rem; margin: 50px 0 25px; color: var(--primary); letter-spacing: 2px; }
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+        .card { background: var(--card-bg); border-radius: var(--radius); padding: 20px; border: 1px solid rgba(255,255,255,0.05); transition: 0.4s; position: relative; }
+        .card:hover { border-color: var(--primary); transform: translateY(-10px); }
+        .card img { width: 100%; height: 250px; object-fit: cover; border-radius: 35px; margin-bottom: 20px; }
+        .card h3 { font-family: 'Rubik Mono One', sans-serif; font-size: 0.8rem; margin-bottom: 10px; }
+        .price { font-size: 1.3rem; font-weight: 900; color: var(--primary); }
+        .badge { position: absolute; top: 25px; right: 25px; background: var(--primary); color: white; padding: 6px 15px; border-radius: 100px; font-size: 0.6rem; font-weight: 900; }
+
+        /* ТОЧКИ */
+        .loc-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; justify-content: center; }
+        .loc-btn { 
+            background: rgba(255,255,255,0.05); color: white; border: 1px solid rgba(255,255,255,0.1); 
+            padding: 14px 24px; border-radius: 100px; font-size: 0.7rem; font-weight: 800; cursor: pointer; 
+            transition: 0.3s;
+        }
+        .loc-btn.active { background: var(--primary); border-color: var(--primary); transform: translateY(-3px); box-shadow: 0 10px 20px rgba(255,77,0,0.3); }
+        #map-box { width: 100%; height: 500px; border-radius: var(--radius); border: 1px solid rgba(255,255,255,0.1); background: #111; }
+
+    </style>
+</head>
+<body>
+
+<div id="shutter"></div>
+
+<nav>
+    <div class="brand" onclick="goTo('home')">MI<span>KO</span></div>
+    <div class="nav-links">
+        <span onclick="goTo('menu')">Меню</span>
+        <span onclick="goTo('locations')">Точки</span>
+    </div>
+</nav>
+
+<div class="contact-pill">
+    <a href="https://wa.me/77014427777">WhatsApp</a>
+    <a href="https://www.instagram.com/miko_kafe_astana?igsh=YWV1OGF1bmd5NmRs">Instagram</a>
+</div>
+
+<section id="home" class="page active">
+    <div class="hero">
+        <div style="font-weight:900; color:var(--primary); letter-spacing:5px; font-size:0.7rem; margin-bottom:10px;">100% HALAL ASTANA</div>
+        <h1 class="main-title">ЭПИЦЕНТР<br><span style="color:var(--primary)">ВКУСА</span></h1>
+        <button class="btn-round" onclick="goTo('menu')">Попробовать</button>
+    </div>
+</section>
+
+<section id="menu" class="page">
+    <div class="category-nav">
+        <div class="cat-link" onclick="scrollToSection('breakfast')">Завтраки</div>
+        <div class="cat-link" onclick="scrollToSection('burgers')">Бургеры</div>
+        <div class="cat-link" onclick="scrollToSection('sets')">Сеты</div>
+        <div class="cat-link" onclick="scrollToSection('plov')">Плов</div>
+    </div>
+
+    <div id="breakfast" class="section-title">ЗАВТРАКИ</div>
+    <div class="menu-grid">
+        <div class="card">
+            <img src="https://images.unsplash.com/photo-1593584785033-9c7604d0863f?w=500" alt="">
+            <h3>Шакшука Classic</h3>
+            <span class="price">2 495 ₸</span>
+        </div>
+        <div class="card">
+            <img src="https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=500" alt="">
+            <h3>Сырники</h3>
+            <span class="price">1 895 ₸</span>
+        </div>
+    </div>
+
+    <div id="burgers" class="section-title">БУРГЕРЫ</div>
+    <div class="menu-grid">
+        <div class="card">
+            <span class="badge">HOT</span>
+            <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500" alt="">
+            <h3>SQ Burger Gold</h3>
+            <span class="price">2 995 ₸</span>
+        </div>
+        <div class="card">
+            <span class="badge">HOT</span>
+            <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500" alt="">
+            <h3>SQ Burger Gold</h3>
+            <span class="price">2 995 ₸</span>
+        </div>
+        <div class="card">
+            <span class="badge">HOT</span>
+            <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500" alt="">
+            <h3>SQ Burger Gold</h3>
+            <span class="price">2 995 ₸</span>
+        </div>
+    </div>
+
+    <div id="sets" class="section-title">СЕТЫ</div>
+    <div class="menu-grid">
+        <div class="card">
+            <span class="badge">MEGA</span>
+            <img src="https://images.unsplash.com/photo-1544124499-58912cbddaad?w=500" alt="">
+            <h3>SQ Плато (4 чел)</h3>
+            <span class="price">12 495 ₸</span>
+        </div>
+    </div>
+
+    <div id="plov" class="section-title">ПЛОВ</div>
+    <div class="menu-grid">
+        <div class="card">
+            <img src="https://images.unsplash.com/photo-1541529086526-db283c563270?w=500" alt="">
+            <h3>Ташкентский Плов</h3>
+            <span class="price">2 195 ₸</span>
+        </div>
+    </div>
+</section>
+
+<section id="locations" class="page">
+    <h2 style="font-family:'Rubik Mono One'; font-size:1.2rem; margin-bottom:30px; text-align:center;">АСТАНА</h2>
+    <div class="loc-grid">
+        <button class="loc-btn active" onclick="focusMap([51.132294, 71.486978], this)">Балкантау 129</button>
+        <button class="loc-btn" onclick="focusMap([51.151394, 71.474671], this)">Жирентаев 14</button>
+        <button class="loc-btn" onclick="focusMap([51.140584, 71.478588], this)">Момышулы 23</button>
+        <button class="loc-btn" onclick="focusMap([51.135758, 71.500713], this)">Балкантау 48</button>
+        <button class="loc-btn" onclick="focusMap([51.136035, 71.364295], this)">Айтматов 36</button>
+        <button class="loc-btn" onclick="focusMap([51.001266, 71.378480], this)">Республики 7304а</button>
+        <button class="loc-btn" onclick="focusMap([51.155348, 71.485047], this)">Абылай хана 29</button>
+        <button class="loc-btn" onclick="focusMap([51.164008, 71.444560], this)">Иманова 26</button>
+        <button class="loc-btn" onclick="focusMap([51.169097, 71.434705], this)">Абая 40</button>
+        <button class="loc-btn" onclick="focusMap([51.185590, 71.407693], this)">Женис 67</button>
+    </div>
+    <div id="map-box"></div>
+</section>
+
+<script>
+    let myMap;
+
+    function goTo(id) {
+        const shutter = document.getElementById('shutter');
+        shutter.style.transform = 'translateX(0)';
+        setTimeout(() => {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'locations') {
+                if (!myMap) initMap();
+                else myMap.container.fitToViewport();
+            }
+            setTimeout(() => { shutter.style.transform = 'translateX(100%)'; }, 100);
+            setTimeout(() => { 
+                shutter.style.transition = 'none'; shutter.style.transform = 'translateX(-100%)';
+                setTimeout(() => shutter.style.transition = 'transform 0.6s cubic-bezier(0.8, 0, 0.2, 1)', 50);
+            }, 700);
+        }, 600);
+    }
+
+    function scrollToSection(id) {
+        document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function initMap() {
+        ymaps.ready(() => {
+            myMap = new ymaps.Map("map-box", { center: [51.128, 71.430], zoom: 11, controls: [] });
+            myMap.container.getElement().style.filter = "invert(100%) hue-rotate(180deg) brightness(95%)";
+            const coords = [
+                [51.132294, 71.486978], [51.151394, 71.474671], [51.140584, 71.478588],
+                [51.135758, 71.500713], [51.136035, 71.364295], [51.001266, 71.378480],
+                [51.155348, 71.485047], [51.164008, 71.444560], [51.169097, 71.434705],
+                [51.185590, 71.407693]
+            ];
+            coords.forEach(c => {
+                myMap.geoObjects.add(new ymaps.Placemark(c, {}, { preset: 'islands#orangeFoodIcon' }));
+            });
+        });
+    }
+
+    // ИСПРАВЛЕННАЯ ФУНКЦИЯ КЛИКА
+    function focusMap(coords, btn) {
+        document.querySelectorAll('.loc-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if(myMap) {
+            myMap.setCenter(coords, 16, { duration: 1000, timingFunction: 'ease-in-out' });
+        }
+    }
+</script>
+
+</body>
+</html>
